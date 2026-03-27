@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแสดงข้อมูลนักศึกษา</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.3.4/vue.global.min.js"></script>
+</head>
+<body class="bg-light pb-5">
+
+<div id="app" class="container mt-4">
+    <div class="alert alert-primary text-center shadow-sm">
+        <h2 class="fw-bold mb-0">ระบบแสดงข้อมูลนักศึกษา (Student Management)</h2>
+        <p class="mb-0 mt-2">ผู้พัฒนา: ศศิธร เขียวตาด (68711438)</p>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white fw-bold">
+                    ➕ เพิ่มข้อมูลนักศึกษา
+                </div>
+                <div class="card-body">
+                    <form @submit.prevent="addStudent">
+                        <div class="mb-2">
+                            <label class="form-label">ชื่อ</label>
+                            <input type="text" class="form-control" v-model="form.first_name" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">นามสกุล</label>
+                            <input type="text" class="form-control" v-model="form.last_name" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">เบอร์โทรศัพท์</label>
+                            <input type="text" class="form-control" v-model="form.phone">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">อีเมล</label>
+                            <input type="email" class="form-control" v-model="form.email">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">คณะ</label>
+                            <input type="text" class="form-control" v-model="form.faculty" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">บันทึกข้อมูล</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white fw-bold">
+                    รายชื่อนักศึกษาทั้งหมด
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped mb-0 text-center align-middle">
+                            <thead class="table-secondary">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>ชื่อ - นามสกุล</th>
+                                    <th>เบอร์โทร</th>
+                                    <th>อีเมล</th>
+                                    <th>คณะ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-if="students.length === 0">
+                                    <td colspan="5" class="py-3">ไม่มีข้อมูลนักศึกษา</td>
+                                </tr>
+                                <tr v-for="std in students" :key="std.student_id">
+                                    <td>{{ std.student_id }}</td>
+                                    <td class="text-start">{{ std.first_name }} {{ std.last_name }}</td>
+                                    <td>{{ std.phone }}</td>
+                                    <td>{{ std.email }}</td>
+                                    <td><span class="badge bg-primary">{{ std.faculty }}</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const { createApp } = Vue;
+
+    createApp({
+        data() {
+            return {
+                students: [],
+                form: {
+                    first_name: '',
+                    last_name: '',
+                    phone: '',
+                    email: '',
+                    faculty: ''
+                },
+                apiUrl: 'api.php'
+            }
+        },
+        methods: {
+            async fetchStudents() {
+                try {
+                    const response = await fetch(this.apiUrl);
+                    this.students = await response.json();
+                } catch (error) {
+                    console.error('Error fetching data:', error);
+                }
+            },
+            async addStudent() {
+                try {
+                    const response = await fetch(this.apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.form)
+                    });
+                    const result = await response.json();
+                    
+                    if(result.message) {
+                        alert(result.message); // แจ้งเตือนเมื่อบันทึกสำเร็จ
+                        // ล้างฟอร์ม
+                        this.form = { first_name: '', last_name: '', phone: '', email: '', faculty: '' };
+                        // โหลดตารางใหม่
+                        this.fetchStudents();
+                    } else {
+                        alert(result.error);
+                    }
+                } catch (error) {
+                    console.error('Error adding student:', error);
+                }
+            }
+        },
+        mounted() {
+            this.fetchStudents();
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
